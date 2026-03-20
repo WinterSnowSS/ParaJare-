@@ -2,26 +2,30 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Para Jare ❤️</title>
 
 <style>
-body {
-    margin: 0;
-    background: #0A0A0A;
-    overflow: hidden;
-    font-family: Arial;
-}
-canvas { display: block; }
+    body {
+        margin: 0;
+        background: #0A0A0A;
+        overflow: hidden;
+        font-family: Arial, sans-serif;
+        touch-action: none;
+    }
+    canvas { display: block; }
 
-#start {
-    position: absolute;
-    width: 100%;
-    top: 50%;
-    text-align: center;
-    color: white;
-    font-size: 22px;
-}
+    #start {
+        position: absolute;
+        width: 100%;
+        top: 50%;
+        transform: translateY(-50%);
+        text-align: center;
+        color: white;
+        font-size: 24px;
+        text-shadow: 0 0 10px rgba(255,105,180,0.8);
+        font-weight: bold;
+    }
 </style>
 </head>
 
@@ -39,9 +43,31 @@ canvas { display: block; }
 const canvas = document.getElementById("c");
 const ctx = canvas.getContext("2d");
 
+// --- CONFIGURACIÓN DE ESCALADO ---
+// Definimos el tamaño "de diseño" original (escritorio)
+const DESIGN_WIDTH = 1920; 
+const DESIGN_HEIGHT = 1080;
+let currentScale = 1;
+let offsetX = 0;
+let offsetY = 0;
+
 function resize(){
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
+
+    // Calculamos la escala necesaria para que el diseño quepa
+    // Priorizamos que quepa a lo ancho en móviles (portrait)
+    currentScale = canvas.width / 800; // 800px es un ancho visual bueno para el ramo completo
+    
+    // Si la pantalla es muy bajita, ajustamos la escala por altura
+    if (DESIGN_HEIGHT * currentScale > canvas.height * 1.5) {
+        currentScale = canvas.height / (DESIGN_HEIGHT * 0.8);
+    }
+
+    // Centramos el punto de origen del dibujo
+    offsetX = canvas.width / 2;
+    // Ajustamos la altura base dependiendo de si es móvil o escritorio
+    offsetY = canvas.height * (canvas.width < 600 ? 0.45 : 0.5); 
 }
 resize();
 window.addEventListener("resize", resize);
@@ -52,72 +78,69 @@ let petalProgress = 0;
 let showMessage = false;
 let time = 0;
 
-// 🌻 POSICIONES
+// --- TUS FUNCIONES ORIGINALES (SIN TOCAR DETALLES) ---
+
+// 🌻 POSICIONES (Relativas a un centro 0,0)
 function getFlowers(){
     return [
-        [canvas.width/2, canvas.height*0.22, 1.8],
-        [canvas.width/2 - 170, canvas.height*0.38, 1.4],
-        [canvas.width/2 + 170, canvas.height*0.38, 1.4],
-        [canvas.width/2 - 90, canvas.height*0.55, 1.2],
-        [canvas.width/2 + 90, canvas.height*0.55, 1.2],
+        [0, -180, 1.8],          // Flor arriba centro
+        [-170, -60, 1.4],        // Flor izquierda arriba
+        [170, -60, 1.4],         // Flor derecha arriba
+        [-90, 80, 1.2],          // Flor izquierda abajo
+        [90, 80, 1.2],           // Flor derecha abajo
     ];
 }
 
-// 💐 ENVOLTORIO
+// 💐 ENVOLTORIO ORIGINAL
 function drawWrapper(){
-    let y = canvas.height*0.7;
+    // yBase es el punto de referencia para el ramo, ajustado al centro
+    let yBase = 250; 
 
     ctx.fillStyle="#F8BBD0";
     ctx.beginPath();
-    ctx.moveTo(canvas.width/2-260,y-120);
-    ctx.lineTo(canvas.width/2-120,canvas.height);
-    ctx.lineTo(canvas.width/2+120,canvas.height);
-    ctx.lineTo(canvas.width/2+260,y-120);
+    // Reemplazamos canvas.width/2 por 0 porque ya estamos trasladdos
+    ctx.moveTo(-260, yBase - 120);
+    ctx.lineTo(-120, yBase + 300); // Aumenté el largo para que no se corte
+    ctx.lineTo(120, yBase + 300);
+    ctx.lineTo(260, yBase - 120);
     ctx.closePath();
     ctx.fill();
 
     ctx.fillStyle="#FCE4EC";
     ctx.beginPath();
-    ctx.moveTo(canvas.width/2-220,y-100);
-    ctx.lineTo(canvas.width/2-100,canvas.height);
-    ctx.lineTo(canvas.width/2+100,canvas.height);
-    ctx.lineTo(canvas.width/2+220,y-100);
+    ctx.moveTo(-220, yBase - 100);
+    ctx.lineTo(-100, yBase + 300);
+    ctx.lineTo(100, yBase + 300);
+    ctx.lineTo(220, yBase - 100);
     ctx.closePath();
     ctx.fill();
 }
 
-// 🍃 HOJAS
+// 🍃 HOJAS ORIGINALES
 function drawLeaves(x,y,scale){
     ctx.save();
     ctx.translate(x,y);
-
     ctx.fillStyle="#2E7D32";
-
     for(let i=0;i<2;i++){
         ctx.rotate(Math.PI);
-
         ctx.beginPath();
         ctx.moveTo(0,0);
-
         ctx.bezierCurveTo(
             60*scale, 40*scale,
             80*scale, 120*scale,
             0, 160*scale
         );
-
         ctx.bezierCurveTo(
             -80*scale, 120*scale,
             -60*scale, 40*scale,
             0, 0
         );
-
         ctx.fill();
     }
-
     ctx.restore();
 }
 
-// 🌻 PÉTALO BONITO
+// 🌻 PÉTALO BONITO ORIGINAL
 function drawPetal(x,y,angle,scale){
     ctx.save();
     ctx.translate(x,y);
@@ -129,25 +152,21 @@ function drawPetal(x,y,angle,scale){
     grad.addColorStop(1,"#FFF176");
 
     ctx.fillStyle = grad;
-
     ctx.beginPath();
     ctx.moveTo(0,0);
-
     ctx.bezierCurveTo(
         40*scale, -60*scale,
         20*scale, -160*scale,
         0, -180*scale
     );
-
     ctx.bezierCurveTo(
         -20*scale, -160*scale,
         -40*scale, -60*scale,
         0, 0
     );
-
     ctx.fill();
 
-    // brillo
+    // brillo original
     ctx.strokeStyle="rgba(255,255,255,0.25)";
     ctx.lineWidth=2;
     ctx.beginPath();
@@ -158,7 +177,7 @@ function drawPetal(x,y,angle,scale){
     ctx.restore();
 }
 
-// 🌰 CENTRO
+// 🌰 CENTRO ORIGINAL CON ESPIRAL COMPLETA
 function drawCenter(x,y,scale){
     let grad = ctx.createRadialGradient(x,y,10,x,y,60*scale);
     grad.addColorStop(0,"#3E2723");
@@ -174,66 +193,54 @@ function drawCenter(x,y,scale){
     for(let i=0;i<160;i++){
         let r = 3.8*Math.sqrt(i)*scale;
         let t = i*phi;
-
         let sx = x + r*Math.cos(t);
         let sy = y + r*Math.sin(t);
-
         ctx.fillStyle = i>80 ? "#D4AF37" : "#6D4C41";
-
         ctx.beginPath();
         ctx.arc(sx,sy,2.2*scale,0,Math.PI*2);
         ctx.fill();
     }
 }
 
-// 🌻 FLOR
 function drawFlower(x,y,scale,index){
     if(index > flowerIndex) return;
-
     drawLeaves(x, y+40*scale, scale*0.8);
-
     let petals = index === flowerIndex ? Math.floor(petalProgress) : 20;
-
     for(let i=0;i<petals;i++){
         drawPetal(x,y,i*(Math.PI*2/20),scale);
     }
-
     if(petals>=20){
         drawCenter(x,y,scale);
     }
 }
 
-// ❤️ CORAZÓN LATIDO
+// ❤️ CORAZÓN LATIDO ORIGINAL
 function drawHeart(x,y,scale){
     let pulse = Math.sin(time*0.1)*0.1+1;
-
     ctx.save();
     ctx.translate(x,y);
     ctx.scale(scale*pulse,scale*pulse);
-
     ctx.fillStyle="red";
     ctx.beginPath();
-
     ctx.moveTo(0,0);
     ctx.bezierCurveTo(-50,-50,-100,50,0,100);
     ctx.bezierCurveTo(100,50,50,-50,0,0);
-
     ctx.fill();
     ctx.restore();
 }
 
-// ✨ PARTICULAS
+// ✨ PARTICULAS (Adaptadas al área visible)
 let particles=[];
-for(let i=0;i<50;i++){
+for(let i=0;i<100;i++){
     particles.push({
-        x:Math.random()*canvas.width,
-        y:Math.random()*canvas.height,
-        r:Math.random()*2
+        x: (Math.random() - 0.5) * DESIGN_WIDTH,
+        y: (Math.random() - 0.5) * DESIGN_HEIGHT,
+        r: Math.random()*2 + 1
     });
 }
 
 function drawParticles(){
-    ctx.fillStyle="white";
+    ctx.fillStyle="rgba(255, 255, 255, 0.7)";
     particles.forEach(p=>{
         ctx.beginPath();
         ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
@@ -245,18 +252,25 @@ function drawParticles(){
 function animate(){
     ctx.clearRect(0,0,canvas.width,canvas.height);
 
+    // --- MAGIA DEL ESCALADO ---
+    ctx.save(); // Guardamos estado normal
+    
+    // Movemos el origen al centro de la pantalla y aplicamos escala global
+    ctx.translate(offsetX, offsetY);
+    ctx.scale(currentScale, currentScale);
+
+    // Todo lo que dibujemos aquí dentro usará tus coordenadas originales
+    // pero se verá escalado perfectamente.
     drawParticles();
     drawWrapper();
 
     let flowers=getFlowers();
-
     flowers.forEach((f,i)=>{
         drawFlower(f[0],f[1],f[2],i);
     });
 
     if(flowerIndex < flowers.length){
         petalProgress += 0.2;
-
         if(petalProgress >= 20){
             petalProgress = 0;
             flowerIndex++;
@@ -266,27 +280,41 @@ function animate(){
     }
 
     if(showMessage){
-        drawHeart(canvas.width/2, canvas.height*0.72,1);
+        drawHeart(0, 300, 1.2); // Posición relativa al centro
 
+        // Texto (Este sí lo sacamos del save para que no se pixelee al escalar)
+        ctx.restore(); // Restauramos escala normal para texto nítido
+        
         ctx.fillStyle="white";
-        ctx.font="bold 36px Arial";
+        // Tamaño de fuente adaptable pero nítido
+        let fontSize = Math.max(22, Math.min(40, canvas.width / 15));
+        ctx.font=`bold ${fontSize}px Arial`;
         ctx.textAlign="center";
-        ctx.fillText("TE AMO JARE ❤️",canvas.width/2,100);
+        // Ajustamos posición del texto dependiendo de la pantalla
+        let textY = canvas.width < 600 ? canvas.height * 0.12 : 100;
+        ctx.fillText("TE AMO JARE ❤️",canvas.width/2, textY);
+        
+        ctx.save(); // Volvemos a guardar para no romper el ciclo de requestAnimation
     }
 
+    ctx.restore(); // Restauramos estado final
     time++;
     requestAnimationFrame(animate);
 }
 
-// ▶️ INICIO
-document.body.addEventListener("click",()=>{
+// ▶️ INICIO (Mejorado para móviles)
+function startExperience() {
     if(!started){
-        document.getElementById("music").play();
+        const audio = document.getElementById("music");
+        audio.play().catch(e => console.log("Audio blockeado:", e));
         document.getElementById("start").style.display="none";
         started=true;
         animate();
     }
-});
+}
+
+document.body.addEventListener("click", startExperience);
+document.body.addEventListener("touchstart", startExperience);
 </script>
 
 </body>
