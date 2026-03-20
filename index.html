@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Para Jare ❤️</title>
+
+<style>
+body {
+    margin: 0;
+    background: #0A0A0A;
+    overflow: hidden;
+    font-family: Arial;
+}
+canvas { display: block; }
+
+#start {
+    position: absolute;
+    width: 100%;
+    top: 50%;
+    text-align: center;
+    color: white;
+    font-size: 22px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="start">Toca la pantalla 💖</div>
+
+<canvas id="c"></canvas>
+
+<audio id="music" loop>
+    <source src="AQUI_PONES_TU_AUDIO.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+
+function resize(){
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener("resize", resize);
+
+let started = false;
+let flowerIndex = 0;
+let petalProgress = 0;
+let showMessage = false;
+let time = 0;
+
+// 🌻 POSICIONES
+function getFlowers(){
+    return [
+        [canvas.width/2, canvas.height*0.22, 1.8],
+        [canvas.width/2 - 170, canvas.height*0.38, 1.4],
+        [canvas.width/2 + 170, canvas.height*0.38, 1.4],
+        [canvas.width/2 - 90, canvas.height*0.55, 1.2],
+        [canvas.width/2 + 90, canvas.height*0.55, 1.2],
+    ];
+}
+
+// 💐 ENVOLTORIO
+function drawWrapper(){
+    let y = canvas.height*0.7;
+
+    ctx.fillStyle="#F8BBD0";
+    ctx.beginPath();
+    ctx.moveTo(canvas.width/2-260,y-120);
+    ctx.lineTo(canvas.width/2-120,canvas.height);
+    ctx.lineTo(canvas.width/2+120,canvas.height);
+    ctx.lineTo(canvas.width/2+260,y-120);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle="#FCE4EC";
+    ctx.beginPath();
+    ctx.moveTo(canvas.width/2-220,y-100);
+    ctx.lineTo(canvas.width/2-100,canvas.height);
+    ctx.lineTo(canvas.width/2+100,canvas.height);
+    ctx.lineTo(canvas.width/2+220,y-100);
+    ctx.closePath();
+    ctx.fill();
+}
+
+// 🍃 HOJAS
+function drawLeaves(x,y,scale){
+    ctx.save();
+    ctx.translate(x,y);
+
+    ctx.fillStyle="#2E7D32";
+
+    for(let i=0;i<2;i++){
+        ctx.rotate(Math.PI);
+
+        ctx.beginPath();
+        ctx.moveTo(0,0);
+
+        ctx.bezierCurveTo(
+            60*scale, 40*scale,
+            80*scale, 120*scale,
+            0, 160*scale
+        );
+
+        ctx.bezierCurveTo(
+            -80*scale, 120*scale,
+            -60*scale, 40*scale,
+            0, 0
+        );
+
+        ctx.fill();
+    }
+
+    ctx.restore();
+}
+
+// 🌻 PÉTALO BONITO
+function drawPetal(x,y,angle,scale){
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(angle);
+
+    let grad = ctx.createLinearGradient(0,0,0,-180*scale);
+    grad.addColorStop(0,"#FFB300");
+    grad.addColorStop(0.5,"#FFD54F");
+    grad.addColorStop(1,"#FFF176");
+
+    ctx.fillStyle = grad;
+
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+
+    ctx.bezierCurveTo(
+        40*scale, -60*scale,
+        20*scale, -160*scale,
+        0, -180*scale
+    );
+
+    ctx.bezierCurveTo(
+        -20*scale, -160*scale,
+        -40*scale, -60*scale,
+        0, 0
+    );
+
+    ctx.fill();
+
+    // brillo
+    ctx.strokeStyle="rgba(255,255,255,0.25)";
+    ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(0,-20*scale);
+    ctx.lineTo(0,-140*scale);
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+// 🌰 CENTRO
+function drawCenter(x,y,scale){
+    let grad = ctx.createRadialGradient(x,y,10,x,y,60*scale);
+    grad.addColorStop(0,"#3E2723");
+    grad.addColorStop(1,"#1B0F04");
+
+    ctx.fillStyle=grad;
+    ctx.beginPath();
+    ctx.arc(x,y,55*scale,0,Math.PI*2);
+    ctx.fill();
+
+    const phi = 137.5 * Math.PI / 180;
+
+    for(let i=0;i<160;i++){
+        let r = 3.8*Math.sqrt(i)*scale;
+        let t = i*phi;
+
+        let sx = x + r*Math.cos(t);
+        let sy = y + r*Math.sin(t);
+
+        ctx.fillStyle = i>80 ? "#D4AF37" : "#6D4C41";
+
+        ctx.beginPath();
+        ctx.arc(sx,sy,2.2*scale,0,Math.PI*2);
+        ctx.fill();
+    }
+}
+
+// 🌻 FLOR
+function drawFlower(x,y,scale,index){
+    if(index > flowerIndex) return;
+
+    drawLeaves(x, y+40*scale, scale*0.8);
+
+    let petals = index === flowerIndex ? Math.floor(petalProgress) : 20;
+
+    for(let i=0;i<petals;i++){
+        drawPetal(x,y,i*(Math.PI*2/20),scale);
+    }
+
+    if(petals>=20){
+        drawCenter(x,y,scale);
+    }
+}
+
+// ❤️ CORAZÓN LATIDO
+function drawHeart(x,y,scale){
+    let pulse = Math.sin(time*0.1)*0.1+1;
+
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.scale(scale*pulse,scale*pulse);
+
+    ctx.fillStyle="red";
+    ctx.beginPath();
+
+    ctx.moveTo(0,0);
+    ctx.bezierCurveTo(-50,-50,-100,50,0,100);
+    ctx.bezierCurveTo(100,50,50,-50,0,0);
+
+    ctx.fill();
+    ctx.restore();
+}
+
+// ✨ PARTICULAS
+let particles=[];
+for(let i=0;i<50;i++){
+    particles.push({
+        x:Math.random()*canvas.width,
+        y:Math.random()*canvas.height,
+        r:Math.random()*2
+    });
+}
+
+function drawParticles(){
+    ctx.fillStyle="white";
+    particles.forEach(p=>{
+        ctx.beginPath();
+        ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+        ctx.fill();
+    });
+}
+
+// 🎬 ANIMACIÓN
+function animate(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    drawParticles();
+    drawWrapper();
+
+    let flowers=getFlowers();
+
+    flowers.forEach((f,i)=>{
+        drawFlower(f[0],f[1],f[2],i);
+    });
+
+    if(flowerIndex < flowers.length){
+        petalProgress += 0.2;
+
+        if(petalProgress >= 20){
+            petalProgress = 0;
+            flowerIndex++;
+        }
+    } else {
+        showMessage = true;
+    }
+
+    if(showMessage){
+        drawHeart(canvas.width/2, canvas.height*0.72,1);
+
+        ctx.fillStyle="white";
+        ctx.font="bold 36px Arial";
+        ctx.textAlign="center";
+        ctx.fillText("TE AMO JARE ❤️",canvas.width/2,100);
+    }
+
+    time++;
+    requestAnimationFrame(animate);
+}
+
+// ▶️ INICIO
+document.body.addEventListener("click",()=>{
+    if(!started){
+        document.getElementById("music").play();
+        document.getElementById("start").style.display="none";
+        started=true;
+        animate();
+    }
+});
+</script>
+
+</body>
+</html>
